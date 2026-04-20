@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeRADIUS Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>FreeRADIUS Dashboard</h1>
+        <nav>
+            <ul>
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#sessions">Sessions</a></li>
+                <li><a href="#users">Users</a></li>
+                <li><a href="#logs">Logs</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section id="overview" class="dashboard-section">
+            <h2>Overview</h2>
+            <div class="card-container">
+                <div class="card">
+                    <h3>Health Status</h3>
+                    <p id="health-status">Loading...</p>
+                </div>
+                <div class="card">
+                    <h3>Total Authentications Today</h3>
+                    <p id="total-auths">Loading...</p>
+                </div>
+                <div class="card">
+                    <h3>Active Sessions</h3>
+                    <p id="active-sessions-count">Loading...</p>
+                </div>
+                <div class="card">
+                    <h3>Total Users</h3>
+                    <p id="total-users">Loading...</p>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Hourly Authentications Today</h3>
+                <canvas id="authHourlyChart"></canvas>
+            </div>
+        </section>
+
+        <section id="sessions" class="dashboard-section">
+            <h2>Active Sessions</h2>
+            <div class="table-container">
+                <table id="sessions-table">
+                    <thead>
+                        <tr>
+                            <th>Session ID</th>
+                            <th>Username</th>
+                            <th>NAS IP Address</th>
+                            <th>Start Time</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Session data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="users" class="dashboard-section">
+            <h2>Users</h2>
+            <div class="table-container">
+                <table id="users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Group</th>
+                            <th>Created At</th>
+                            <!-- Add more user fields as available from API -->
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- User data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="logs" class="dashboard-section">
+            <h2>Authentication Logs</h2>
+            <div class="table-container">
+                <table id="logs-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Username</th>
+                            <th>Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Log data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 FreeRADIUS Dashboard</p>
+    </footer>
+
+    <script defer src="/js/main.js"></script>
+</body>
+</html>

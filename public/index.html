@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreeRADIUS Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">⚡</span>
+      <span>FreeRADIUS</span>
+    </div>
+    <nav>
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+      <a href="#" class="nav-item" data-page="sessions">
+        <span class="nav-icon">🔗</span> Sesi Aktif
+      </a>
+      <a href="#" class="nav-item" data-page="users">
+        <span class="nav-icon">👥</span> Users
+      </a>
+      <a href="#" class="nav-item" data-page="nas">
+        <span class="nav-icon">🖧</span> NAS
+      </a>
+      <a href="#" class="nav-item" data-page="logs">
+        <span class="nav-icon">📋</span> Auth Logs
+      </a>
+      <a href="#" class="nav-item" data-page="accounting">
+        <span class="nav-icon">📈</span> Accounting
+      </a>
+      <a href="#" class="nav-item" data-page="monitor-auth">
+        <span class="nav-icon">📡</span> Auth Live
+      </a>
+      <a href="#" class="nav-item" data-page="monitor-pg">
+        <span class="nav-icon">🐘</span> PG Monitor
+      </a>
+    </nav>
+    <div class="sidebar-status">
+      <span id="db-status" class="status-dot"></span>
+      <span id="db-status-text">Checking...</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Dashboard -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <button class="btn btn-secondary" onclick="loadDashboard()">↻ Refresh</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Sesi Aktif</div>
+          <div class="stat-value" id="stat-sessions">—</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-label">Auth Sukses Hari Ini</div>
+          <div class="stat-value" id="stat-auth">—</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">Auth Gagal Hari Ini</div>
+          <div class="stat-value" id="stat-reject">—</div>
+        </div>
+        <div class="stat-card info">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value" id="stat-users">—</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">Auth per Jam (Hari Ini)</div>
+          <canvas id="chart-hourly" height="120"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Metode Autentikasi</div>
+          <canvas id="chart-methods" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sessions -->
+    <div id="page-sessions" class="page">
+      <div class="page-header">
+        <h1>Sesi Aktif</h1>
+        <button class="btn btn-secondary" onclick="loadSessions()">↻ Refresh</button>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table id="tbl-sessions">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>IP Address</th>
+                <th>NAS IP</th>
+                <th>MAC Address</th>
+                <th>Mulai</th>
+                <th>Durasi</th>
+                <th>Download</th>
+                <th>Upload</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-sessions"><tr><td colspan="9" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="page-users" class="page">
+      <div class="page-header">
+        <h1>Users</h1>
+        <button class="btn btn-primary" onclick="openModal('modal-add-user')">+ Tambah User</button>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table id="tbl-users">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Group</th>
+                <th>Last Login</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-users"><tr><td colspan="4" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAS -->
+    <div id="page-nas" class="page">
+      <div class="page-header">
+        <h1>NAS Devices</h1>
+        <button class="btn btn-primary" onclick="openModal('modal-add-nas')">+ Tambah NAS</button>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table id="tbl-nas">
+            <thead>
+              <tr>
+                <th>IP / Hostname</th>
+                <th>Nama</th>
+                <th>Tipe</th>
+                <th>Secret</th>
+                <th>Deskripsi</th>
+                <th>Sesi Aktif</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-nas"><tr><td colspan="7" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div id="page-logs" class="page">
+      <div class="page-header">
+        <h1>Auth Logs</h1>
+        <div class="header-actions">
+          <select id="log-filter" onchange="loadLogs()">
+            <option value="">Semua</option>
+            <option value="Access-Accept">Access-Accept</option>
+            <option value="Access-Reject">Access-Reject</option>
+          </select>
+          <button class="btn btn-secondary" onclick="loadLogs()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Username</th>
+                <th>Called Station</th>
+                <th>MAC Address</th>
+                <th>Reply</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-logs"><tr><td colspan="4" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Accounting -->
+    <div id="page-accounting" class="page">
+      <div class="page-header">
+        <h1>Accounting</h1>
+        <div class="header-actions">
+          <input type="text" id="acc-filter-user" placeholder="Filter username..." />
+          <button class="btn btn-secondary" onclick="loadAccounting()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:1.5rem">
+        <div class="card-title">Top 10 User (Hari Ini)</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Username</th><th>Download</th><th>Upload</th><th>Sesi</th></tr>
+            </thead>
+            <tbody id="tbody-top-users"><tr><td colspan="4" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Riwayat Sesi</div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>NAS IP</th>
+                <th>Mulai</th>
+                <th>Selesai</th>
+                <th>Durasi</th>
+                <th>Download</th>
+                <th>Upload</th>
+                <th>Sebab Putus</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-accounting"><tr><td colspan="8" class="loading">Memuat...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Tambah User -->
+  <div id="modal-add-user" class="modal-overlay" onclick="closeModalOutside(event, 'modal-add-user')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Tambah User</h2>
+        <button class="modal-close" onclick="closeModal('modal-add-user')">✕</button>
+      </div>
+      <form id="form-add-user" onsubmit="submitAddUser(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="user-username" required placeholder="username" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="user-password" required placeholder="password" />
+        </div>
+        <div class="form-group">
+          <label>Group <span class="optional">(opsional)</span></label>
+          <select id="user-group">
+            <option value="">— Tanpa Group —</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-user')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah NAS -->
+  <div id="modal-add-nas" class="modal-overlay" onclick="closeModalOutside(event, 'modal-add-nas')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Tambah NAS</h2>
+        <button class="modal-close" onclick="closeModal('modal-add-nas')">✕</button>
+      </div>
+      <form id="form-add-nas" onsubmit="submitAddNas(event)">
+        <div class="form-group">
+          <label>IP / Hostname</label>
+          <input type="text" id="nas-nasname" required placeholder="192.168.1.1" />
+        </div>
+        <div class="form-group">
+          <label>Nama Pendek</label>
+          <input type="text" id="nas-shortname" placeholder="router-01" />
+        </div>
+        <div class="form-group">
+          <label>Tipe</label>
+          <select id="nas-type">
+            <option value="other">other</option>
+            <option value="cisco">cisco</option>
+            <option value="mikrotik">mikrotik</option>
+            <option value="ubiquiti">ubiquiti</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Secret</label>
+          <input type="text" id="nas-secret" required placeholder="shared-secret" />
+        </div>
+        <div class="form-group">
+          <label>Deskripsi</label>
+          <input type="text" id="nas-description" placeholder="Deskripsi opsional" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-add-nas')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- Auth Live -->
+    <div id="page-monitor-auth" class="page">
+      <div class="page-header">
+        <h1>Auth Live</h1>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="radius-log-status" class="status-dot"></span>
+          <button class="btn btn-primary" id="btn-radius-log" onclick="toggleRadiusLog()">▶ Start</button>
+          <button class="btn btn-secondary" onclick="clearLog('radius-log-output')">Clear</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="radius-log-output" class="log-output"></div>
+      </div>
+    </div>
+
+    <!-- PG Monitor -->
+    <div id="page-monitor-pg" class="page">
+      <div class="page-header">
+        <h1>PG Monitor</h1>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="pg-status" class="status-dot"></span>
+          <span id="pg-last-update" style="font-size:11px;color:var(--text-muted)"></span>
+          <button class="btn btn-primary" id="btn-pg" onclick="togglePgMonitor()">▶ Start</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>State</th>
+                <th>Durasi</th>
+                <th>Client</th>
+                <th>Query</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pg-queries">
+              <tr><td colspan="5" class="loading">Klik Start untuk mulai monitoring</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
