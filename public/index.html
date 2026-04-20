@@ -306,16 +306,21 @@
 
     <!-- Auth Live -->
     <div id="page-monitor-auth" class="page">
-      <div class="page-header">
+      <div class="page-header authlive-header">
         <h1>Auth Live</h1>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div class="authlive-actions">
           <span id="radius-log-status" class="status-dot"></span>
           <button class="btn btn-primary" id="btn-radius-log" onclick="toggleRadiusLog()">▶ Start</button>
           <button class="btn btn-secondary" onclick="clearLog('radius-log-output')">Clear</button>
         </div>
       </div>
-      <div class="card">
+      <div class="card authlive-card">
         <div id="radius-log-output" class="log-output"></div>
+        <div class="authlive-actions-mobile">
+          <span id="radius-log-status-mobile" class="status-dot"></span>
+          <button class="btn btn-primary" id="btn-radius-log-mobile" onclick="toggleRadiusLog()">▶ Start</button>
+          <button class="btn btn-secondary" onclick="clearLog('radius-log-output')">Clear</button>
+        </div>
       </div>
     </div>
 

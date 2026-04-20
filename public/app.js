@@ -1,3 +1,22 @@
+// Aktifkan fullscreen Auth Live jika halaman aktif
+document.addEventListener('DOMContentLoaded', () => {
+  const page = document.getElementById('page-monitor-auth');
+  if (page && page.classList.contains('active')) {
+    document.body.classList.add('authlive-full');
+  }
+  // Jika navigasi SPA, tambahkan juga pada nav click
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.addEventListener('click', () => {
+      setTimeout(() => {
+        if (page.classList.contains('active')) {
+          document.body.classList.add('authlive-full');
+        } else {
+          document.body.classList.remove('authlive-full');
+        }
+      }, 10);
+    });
+  });
+});
 // ── Helpers ──────────────────────────────────────────────
 const $ = id => document.getElementById(id);
 
@@ -395,17 +414,48 @@ function toggleRadiusLog() {
 
 function appendLog(outputId, line, reply) {
   const el = $(outputId);
+  // Hapus pesan kosong jika ada
+  if (el.firstChild && el.firstChild.classList && el.firstChild.classList.contains('log-empty')) {
+    el.removeChild(el.firstChild);
+  }
   const div = document.createElement('div');
   if (line.startsWith('[INFO]')) div.className = 'log-line-info';
   else if (line.startsWith('[ERR]')) div.className = 'log-line-err';
   else if (reply === 'Access-Accept') div.className = 'log-line-accept';
   else if (reply === 'Access-Reject') div.className = 'log-line-reject';
   div.textContent = line;
+  div.classList.add('log-new');
   el.appendChild(div);
+  // Batas maksimum 300 baris log
+  while (el.children.length > 300) el.removeChild(el.firstChild);
   el.scrollTop = el.scrollHeight;
+  // Hapus highlight setelah 1 detik
+  setTimeout(() => div.classList.remove('log-new'), 1000);
+  // Tampilkan jumlah log
+  if (el.id === 'radius-log-output') {
+    let counter = document.getElementById('radius-log-count');
+    if (!counter) {
+      counter = document.createElement('span');
+      counter.id = 'radius-log-count';
+      counter.style.cssText = 'float:right;font-size:11px;color:var(--text-muted);margin-top:-22px;margin-right:8px;';
+      el.parentNode.insertBefore(counter, el);
+    }
+    counter.textContent = `Log: ${el.children.length}`;
+  }
 }
 
-function clearLog(outputId) { $(outputId).innerHTML = ''; }
+function clearLog(outputId) {
+  const el = $(outputId);
+  el.innerHTML = '';
+  // Tampilkan pesan kosong jika Auth Live
+  if (outputId === 'radius-log-output') {
+    const empty = document.createElement('div');
+    empty.className = 'log-empty';
+    empty.style.cssText = 'color:var(--text-muted);text-align:center;margin:auto;font-size:13px;padding:32px 0;';
+    empty.textContent = 'Belum ada log.';
+    el.appendChild(empty);
+  }
+}
 
 function togglePgMonitor() {
   if (pgSSE) {
@@ -431,8 +481,11 @@ function togglePgMonitor() {
       tbody.innerHTML = '<tr><td colspan="5" class="loading" style="color:var(--success)">Tidak ada query aktif</td></tr>';
       return;
     }
+    // Highlight query terlama
+    let maxDur = 0;
+    data.rows.forEach(r => { if (r.durasi_detik > maxDur) maxDur = r.durasi_detik; });
     tbody.innerHTML = data.rows.map(r => `
-      <tr>
+      <tr${r.durasi_detik === maxDur ? ' style="background:rgba(255,215,0,0.07)"' : ''}>
         <td><code>${r.pid}</code></td>
         <td><span class="badge ${r.state === 'active' ? 'badge-success' : 'badge-info'}">${r.state}</span></td>
         <td>${r.durasi_detik != null ? formatDuration(r.durasi_detik) : '—'}</td>
